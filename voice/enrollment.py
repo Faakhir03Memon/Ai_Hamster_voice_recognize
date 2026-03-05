@@ -1,6 +1,12 @@
+import sys
+import os
 import time
 import numpy as np
 import speech_recognition as sr
+
+# Add project root to sys.path to resolve absolute imports
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from voice.feature_extractor import FeatureExtractor
 from voice.speaker_verifier import SpeakerVerifier
 
