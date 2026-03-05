@@ -38,20 +38,22 @@ class HamsterView(QWidget):
         
     def set_state(self, state: SystemState):
         """Update mascot appearance and glow based on state"""
+        self.current_state = state
         
-        # Get current geometry to animate from
-        cur_geom = self.mascot_label.geometry()
+        # Stop any running animations
+        self.anim_geometry.stop()
+        
         cw, ch = 300, 300 # base size
         
         if state == SystemState.IDLE:
             self.glow_effect.setColor(QColor("#00F0FF"))
             self.glow_effect.setBlurRadius(30)
             self.set_zoom(cw, ch)
+            self._start_breathing()
             
         elif state == SystemState.LISTENING:
             self.glow_effect.setColor(QColor("#00F0FF"))
             self.glow_effect.setBlurRadius(60) # Intense glow
-            # Scale up (steps forward)
             self.set_zoom(cw + 30, ch + 30)
             
         elif state == SystemState.PROCESSING:
@@ -74,8 +76,46 @@ class HamsterView(QWidget):
             self.glow_effect.setBlurRadius(120)
             self.set_zoom(cw - 20, ch - 20)
             
+    def _start_breathing(self):
+        """Creates a subtle breathing effect by oscillating the size slightly"""
+        if getattr(self, "current_state", None) != SystemState.IDLE:
+            return
+            
+        # We bounce between 300 and 310
+        self.anim_geometry.setStartValue(QRect(0, 0, 300, 300))
+        self.anim_geometry.setEndValue(QRect(0, 0, 310, 310))
+        self.anim_geometry.setDuration(1200) # 1.2s per breath
+        
+        # When animation finishes, reverse it and run again to create a loop
+        if not hasattr(self, "_breathing_connected"):
+            self.anim_geometry.finished.connect(self._reverse_breath)
+            self._breathing_connected = True
+            
+        self.is_breathing_in = True
+        self._sync_breathing_pixmap(310, 310) # preload largest res
+        self.anim_geometry.start()
+        
+    def _reverse_breath(self):
+        if getattr(self, "current_state", None) != SystemState.IDLE:
+            return
+            
+        if self.is_breathing_in:
+            self.anim_geometry.setStartValue(QRect(0, 0, 310, 310))
+            self.anim_geometry.setEndValue(QRect(0, 0, 300, 300))
+            self.is_breathing_in = False
+        else:
+            self.anim_geometry.setStartValue(QRect(0, 0, 300, 300))
+            self.anim_geometry.setEndValue(QRect(0, 0, 310, 310))
+            self.is_breathing_in = True
+            
+        self.anim_geometry.start()
+        
+    def _sync_breathing_pixmap(self, w, h):
+        scaled_pixmap = self.base_pixmap.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        self.mascot_label.setPixmap(scaled_pixmap)
+
     def set_zoom(self, w, h):
-        """Smoothly scale the icon using pixmap replacement and geometry animation"""
+        """Static scaling for non-idle states"""
         scaled_pixmap = self.base_pixmap.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
         self.mascot_label.setPixmap(scaled_pixmap)
         self.mascot_label.setFixedSize(w, h)

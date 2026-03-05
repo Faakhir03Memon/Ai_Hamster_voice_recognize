@@ -37,16 +37,25 @@ class LiveListenerThread(QThread):
                             # Use short timeouts so it doesn't get stuck indefinitely
                             audio = self.recognizer.listen(source, timeout=1.5, phrase_time_limit=3)
                             try:
-                                text = self.recognizer.recognize_google(audio).lower()
-                                print(f"[Listener] Heard: '{text}'")
-                                print("[Listener] Speech detected. Triggering Biometric Check.")
-                                self.trigger_detected.emit()
-                                self.mode = "capture"
+                                # Using en-IN to better recognize South Asian accents for "Memon Sahab"
+                                text = self.recognizer.recognize_google(audio, language="en-IN").lower()
+                                print(f"[Listener] Heard text: '{text}'")
+                                
+                                # Strict match or close phonetic variations
+                                valid_triggers = ["memon sahab here", "memon sir here", "memon sahab", "mamon sahab", "lemon sahab", "mehman sahab"]
+                                
+                                is_match = any(t in text for t in valid_triggers)
+                                
+                                if is_match:
+                                    print("[Listener] Trigger phrase accurately matched! Moving to Biometric Capture.")
+                                    self.trigger_detected.emit()
+                                    self.mode = "capture"
+                                else:
+                                    print("[Listener] Ignored voice (Not the master phrase).")
+                                    
                             except sr.UnknownValueError:
                                 # It heard audio/noise but couldn't understand the exact words
-                                print("[Listener] Heard voice/audio, triggering Biometric Check anyway.")
-                                self.trigger_detected.emit()
-                                self.mode = "capture"
+                                pass
                             except sr.RequestError as e:
                                 print(f"[Listener] API Error: {e}")
                                 
