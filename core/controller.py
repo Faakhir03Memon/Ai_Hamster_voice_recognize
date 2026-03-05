@@ -31,7 +31,7 @@ class MainController(QObject):
         
     def start_system(self):
         print("[System] Booting Hamster AI...")
-        self.state_manager.transition_to(SystemState.IDLE)
+        self.state_manager.transition_to(SystemState.IDLE, force=True)
         if self.speaker_verifier.stored_model is None:
             print("\n[Warning] No voice model found! Please run 'python voice/enrollment.py' first.")
         self.listener_thread.start()
