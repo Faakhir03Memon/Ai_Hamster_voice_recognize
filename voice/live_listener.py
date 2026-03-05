@@ -32,12 +32,15 @@ class LiveListenerThread(QThread):
                             audio = self.recognizer.listen(source, timeout=1, phrase_time_limit=4)
                             try:
                                 text = self.recognizer.recognize_google(audio).lower()
+                                print(f"[Listener] Heard: '{text}'")
                                 if TRIGGER_PHRASE.lower() in text:
+                                    print("[Listener] Trigger phrase matched!")
                                     self.trigger_detected.emit()
                                     self.mode = "capture" # Switch to capture mode immediately
                             except sr.UnknownValueError:
                                 pass
                             except sr.RequestError as e:
+                                print(f"[Listener] API Error: {e}")
                                 self.error_occurred.emit(f"API Error: {e}")
                                 
                         elif self.mode == "capture":

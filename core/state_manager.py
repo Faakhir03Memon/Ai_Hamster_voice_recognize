@@ -22,7 +22,7 @@ class StateManager(QObject):
     def current_state(self):
         return self._current_state
         
-    def transition_to(self, new_state: SystemState):
-        if self._current_state != new_state:
+    def transition_to(self, new_state: SystemState, force=False):
+        if self._current_state != new_state or force:
             self._current_state = new_state
             self.state_changed.emit(self._current_state)
