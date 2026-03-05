@@ -39,15 +39,14 @@ class LiveListenerThread(QThread):
                             try:
                                 text = self.recognizer.recognize_google(audio).lower()
                                 print(f"[Listener] Heard: '{text}'")
-                                
-                                # Make matching much more forgiving
-                                if "memon" in text or "sahab" in text or TRIGGER_PHRASE.lower() in text or "here" in text:
-                                    print("[Listener] Trigger phrase matched!")
-                                    self.trigger_detected.emit()
-                                    self.mode = "capture"
+                                print("[Listener] Speech detected. Triggering Biometric Check.")
+                                self.trigger_detected.emit()
+                                self.mode = "capture"
                             except sr.UnknownValueError:
-                                # It heard noise but couldn't understand it
-                                pass
+                                # It heard audio/noise but couldn't understand the exact words
+                                print("[Listener] Heard voice/audio, triggering Biometric Check anyway.")
+                                self.trigger_detected.emit()
+                                self.mode = "capture"
                             except sr.RequestError as e:
                                 print(f"[Listener] API Error: {e}")
                                 
