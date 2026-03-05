@@ -7,3 +7,4 @@ numpy==1.26.4
 scipy==1.13.0
 opencv-python==4.9.0.80
 cryptography==42.0.5
+pyttsx3

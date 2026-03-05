@@ -70,14 +70,17 @@ class MainWindow(QMainWindow):
         
         if new_state == SystemState.LISTENING:
             self.waveform.set_active(True, "#00F0FF")
-            self.status_label.setText("LISTENING: 'Memon Sahab Here'")
+            self.status_label.setText("LISTENING...")
         elif new_state == SystemState.PROCESSING:
             self.waveform.set_active(True, "#39FF14")  # Greenish
+            self.status_label.setText("ANALYZING BIOMETRICS...")
         elif new_state == SystemState.SUCCESS:
             self.waveform.set_active(False, "#39FF14")
+            self.status_label.setText("ACCESS GRANTED")
             self.status_label.setStyleSheet("font-size: 24px; font-weight: bold; color: #39FF14; background: transparent;")
         elif new_state == SystemState.WARNING or new_state == SystemState.HARD_LOCK:
             self.waveform.set_active(False, "#FF003C")
+            self.status_label.setText("ACCESS DENIED" if new_state == SystemState.HARD_LOCK else "UNAUTHORIZED")
             self.status_label.setStyleSheet("font-size: 24px; font-weight: bold; color: #FF003C; background: transparent;")
         else:
             self.waveform.set_active(False, "#00F0FF")
