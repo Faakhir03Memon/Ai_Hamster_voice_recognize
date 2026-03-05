@@ -41,12 +41,15 @@ class LiveListenerThread(QThread):
                                 text = self.recognizer.recognize_google(audio, language="en-IN").lower()
                                 print(f"[Listener] Heard text: '{text}'")
                                 
-                                # Strict match or close phonetic variations
-                                valid_triggers = ["memon sahab here", "memon sir here", "memon sahab", "mamon sahab", "lemon sahab", "mehman sahab"]
+                                import difflib
+                                target = "memon sahab here"
+                                # Calculate similarity ratio (0.0 to 1.0)
+                                similarity = difflib.SequenceMatcher(None, target, text).ratio()
+                                print(f"[Listener] Phrase Similarity: {similarity*100:.1f}%")
                                 
-                                is_match = any(t in text for t in valid_triggers)
-                                
-                                if is_match:
+                                # If it's even 40% similar, we count it as a trigger.
+                                # This handles massive spelling mistakes by the Google AI (e.g. "lemon saab hair")
+                                if similarity >= 0.40 or "memon" in text or "sahab" in text:
                                     print("[Listener] Trigger phrase accurately matched! Moving to Biometric Capture.")
                                     self.trigger_detected.emit()
                                     self.mode = "capture"

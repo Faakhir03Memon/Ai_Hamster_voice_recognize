@@ -34,7 +34,8 @@ class WaveformWidget(QWidget):
         bar_width = w / len(self.levels)
         
         painter.setBrush(self.color)
-        painter.setPen(Qt.PenStyle.NoPen)
+        from PyQt6.QtGui import QPen
+        painter.setPen(QPen(Qt.PenStyle.NoPen))
         
         for i, level in enumerate(self.levels):
             x = i * bar_width
