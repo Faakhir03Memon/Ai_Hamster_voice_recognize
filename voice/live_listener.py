@@ -23,7 +23,10 @@ class LiveListenerThread(QThread):
     def run(self):
         try:
             with sr.Microphone() as source:
-                self.recognizer.adjust_for_ambient_noise(source, duration=1)
+                self.recognizer.adjust_for_ambient_noise(source, duration=0.5)
+                # Force an arbitrary energy threshold so it doesn't wait forever to hear something loud enough
+                self.recognizer.energy_threshold = 300 
+                self.recognizer.dynamic_energy_threshold = True
                 
                 while self._is_running:
                     try:
