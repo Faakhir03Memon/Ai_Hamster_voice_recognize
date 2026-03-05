@@ -23,38 +23,45 @@ class LiveListenerThread(QThread):
     def run(self):
         try:
             with sr.Microphone() as source:
+                # Minimal calibration
                 self.recognizer.adjust_for_ambient_noise(source, duration=0.5)
-                # Force an arbitrary energy threshold so it doesn't wait forever to hear something loud enough
-                self.recognizer.energy_threshold = 300 
-                self.recognizer.dynamic_energy_threshold = True
+                # Extremely sensitive threshold to ensure it picks up any speech
+                self.recognizer.energy_threshold = 150
+                self.recognizer.dynamic_energy_threshold = False
+                
+                print("[Listener] Microphone initialized and listening...")
                 
                 while self._is_running:
                     try:
                         if self.mode == "trigger":
-                            # Listen for trigger phrase
-                            audio = self.recognizer.listen(source, timeout=1, phrase_time_limit=4)
+                            # Use short timeouts so it doesn't get stuck indefinitely
+                            audio = self.recognizer.listen(source, timeout=1.5, phrase_time_limit=3)
                             try:
                                 text = self.recognizer.recognize_google(audio).lower()
                                 print(f"[Listener] Heard: '{text}'")
-                                if TRIGGER_PHRASE.lower() in text:
+                                
+                                # Make matching much more forgiving
+                                if "memon" in text or "sahab" in text or TRIGGER_PHRASE.lower() in text or "here" in text:
                                     print("[Listener] Trigger phrase matched!")
                                     self.trigger_detected.emit()
-                                    self.mode = "capture" # Switch to capture mode immediately
+                                    self.mode = "capture"
                             except sr.UnknownValueError:
+                                # It heard noise but couldn't understand it
                                 pass
                             except sr.RequestError as e:
                                 print(f"[Listener] API Error: {e}")
-                                self.error_occurred.emit(f"API Error: {e}")
                                 
                         elif self.mode == "capture":
+                            print("[Listener] Recording biometric sample (say something)...")
                             # Record a 3 second clip for biometric matching
-                            audio = self.recognizer.listen(source, timeout=2, phrase_time_limit=4)
-                            # Convert to numpy float32
+                            audio = self.recognizer.listen(source, timeout=3, phrase_time_limit=3)
                             audio_data = np.frombuffer(audio.get_raw_data(), np.int16).astype(np.float32) / 32768.0
+                            print("[Listener] Captured biometric sample.")
                             self.audio_captured.emit(audio_data, audio.sample_rate)
-                            self.mode = "trigger" # Reset after capture
+                            self.mode = "trigger"
                             
                     except sr.WaitTimeoutError:
+                        # Normal when no speech is detected after timeout
                         pass
                     except Exception as e:
                         if self._is_running:
