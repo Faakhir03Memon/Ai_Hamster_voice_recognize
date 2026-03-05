@@ -1,10 +1,11 @@
-from PyQt6.QtWidgets import QMainWindow, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QMainWindow, QLabel, QVBoxLayout, QWidget, QStackedLayout
 from PyQt6.QtCore import Qt
 from core.controller import MainController
 from core.state_manager import SystemState
 from gui.widgets.particle_background import ParticleBackground
 from gui.widgets.waveform_widget import WaveformWidget
 from hamster_engine.hamster_view import HamsterView
+from gui.dashboard import DashboardWidget
 
 class MainWindow(QMainWindow):
     def __init__(self, controller: MainController):
@@ -22,25 +23,31 @@ class MainWindow(QMainWindow):
         self.particle_bg = ParticleBackground(self.central_widget)
         self.particle_bg.setGeometry(0, 0, 800, 600)
         
-        # Foreground container for UI
+        # Foreground container holding stacked layout
         self.fg_container = QWidget(self.central_widget)
-        self.fg_layout = QVBoxLayout(self.fg_container)
+        self.stacked_layout = QStackedLayout(self.fg_container)
         
-        # Top label
+        # --- LOCK SCREEN WIDGET ---
+        self.lock_widget = QWidget()
+        self.lock_layout = QVBoxLayout(self.lock_widget)
+        
         self.status_label = QLabel("SYSTEM: BOOTING")
         self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.status_label.setStyleSheet("font-size: 24px; font-weight: bold; background: transparent;")
         
-        # Hamster center
         self.hamster_view = HamsterView()
-        
-        # Waveform bottom
         self.waveform = WaveformWidget()
         self.waveform.setFixedHeight(80)
         
-        self.fg_layout.addWidget(self.status_label)
-        self.fg_layout.addWidget(self.hamster_view, 1, Qt.AlignmentFlag.AlignCenter)
-        self.fg_layout.addWidget(self.waveform)
+        self.lock_layout.addWidget(self.status_label)
+        self.lock_layout.addWidget(self.hamster_view, 1, Qt.AlignmentFlag.AlignCenter)
+        self.lock_layout.addWidget(self.waveform)
+        
+        # --- DASHBOARD WIDGET ---
+        self.dashboard_widget = DashboardWidget()
+        
+        self.stacked_layout.addWidget(self.lock_widget)
+        self.stacked_layout.addWidget(self.dashboard_widget)
         
         self.fg_container.setGeometry(0, 0, 800, 600)
         
@@ -53,6 +60,11 @@ class MainWindow(QMainWindow):
         self.fg_container.setGeometry(0, 0, self.width(), self.height())
         
     def update_ui_state(self, new_state: SystemState):
+        if new_state == SystemState.DASHBOARD:
+            self.stacked_layout.setCurrentWidget(self.dashboard_widget)
+            return
+            
+        self.stacked_layout.setCurrentWidget(self.lock_widget)
         self.status_label.setText(f"SYSTEM STATE: {new_state.name}")
         self.hamster_view.set_state(new_state)
         
